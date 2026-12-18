@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wakanet Poster and Flyer Studio</title>
-<meta name="claude:search" content="A branded poster and flyer generator for an internet provider. Upload a content calendar spreadsheet to turn every row into a poster, or pick a template such as package offer, price list, coverage areas, tech tip, customer quote, greeting, notice, photo with feature cards, split promo with price strip, big bold statement, did-you-know fact, question with options, full photo, steps, offer countdown, speed comparison, review card, hiring or key numbers, using a saved photo library, choose a size and background, edit the text, add a photo and download a PNG or print PDF. Navy and orange design with logo, QR code and contact band, like a lightweight Canva for one brand.">
+<meta name="claude:search" content="A branded poster and flyer generator for an internet provider. Upload a content calendar spreadsheet to turn every row into a poster, or pick a template such as package offer, price list, coverage areas, tech tip, customer quote, greeting, notice, photo with feature cards, split promo with price strip, big bold statement, did-you-know fact, question with options, full photo, steps, offer countdown, speed comparison, review card, hiring, key numbers, framed letter notice or birthday, using a saved photo library, choose a size and background, edit the text, add a photo and download a PNG or print PDF. Navy and orange design with logo, QR code and contact band, like a lightweight Canva for one brand.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/archivo-black@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/poppins@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/poppins@5/500.css">
@@ -150,7 +150,7 @@ main{display:flex;flex-direction:column;align-items:center;justify-content:flex-
   </section>
   <section>
     <h2>Photo</h2>
-    <div class="drop" id="drop"><strong>Add photos</strong> · click or drop several at once<br><small>Saved in this browser. Transparent PNG cut-outs sit straight on the background in Big bold, Did you know and Hiring.</small></div>
+    <div class="drop" id="drop"><strong>Add photos</strong> · click or drop several at once<br><small>Saved in this browser. Transparent PNG cut-outs sit straight on the background in Big bold, Did you know, Hiring and Birthday.</small></div>
     <input type="file" id="file" accept="image/*" multiple hidden>
     <p class="note" id="libCount"></p>
     <div class="libgrid" id="libGrid"></div>
@@ -247,7 +247,9 @@ const TEMPLATES={
   compare:{name:'Speed comparison',desc:'Bars for each package',group:'more'},
   review:{name:'Review card',desc:'Stars, quote, customer',group:'more'},
   hiring:{name:'We are hiring',desc:'Role, requirements, apply',group:'more'},
-  stats:{name:'Key numbers',desc:'Big stats in a grid',group:'more'}
+  stats:{name:'Key numbers',desc:'Big stats in a grid',group:'more'},
+  letter:{name:'Letter notice',desc:'Framed letter to customers',group:'more'},
+  birthday:{name:'Birthday',desc:'Staff or customer birthday',group:'more'}
 };
 const FIELDS={
   tag:{label:'Tag'},
@@ -277,7 +279,10 @@ const FIELDS={
   compare:{label:'Bars',hint:'label | text on bar | number',area:4},
   stars:{label:'Stars (1–5)'},
   role:{label:'Role'},apply:{label:'How to apply',hint:'*stars* highlight'},
-  stats:{label:'Numbers',hint:'number | label, up to 6',area:4}
+  stats:{label:'Numbers',hint:'number | label, up to 6',area:4},
+  letter:{label:'Letter text',hint:'leave a blank line between paragraphs; *stars* highlight',area:9},
+  signoff:{label:'Sign-off'},
+  title:{label:'Title'},name:{label:'Name'},message:{label:'Small message',hint:'optional'}
 };
 const TPL_FIELDS={
   offer:['tag','headline',['speed','unit'],['price','period'],'bullets'],
@@ -298,7 +303,9 @@ const TPL_FIELDS={
   compare:['tag','headline','compare','body','button'],
   review:['headline','quote',['name','place'],'stars','button'],
   hiring:['headline','role','bullets','apply'],
-  stats:['tag','headline','stats','button']
+  stats:['tag','headline','stats','button'],
+  letter:['headline','letter','signoff'],
+  birthday:['title','name','message']
 };
 const DEFAULTS={
   offer:{tag:'UNLIMITED WI-FI',headline:'Fast, affordable internet for your *home*',speed:'20',unit:'Mbps',price:'1,500',period:'per month, unlimited',bullets:'Unlimited data, no caps\nInstallation just KES 500 this Christmas\nHomes and businesses'},
@@ -319,6 +326,8 @@ const DEFAULTS={
   review:{headline:'What our customers *say*',quote:'Replace this with a real customer review before posting.',name:'Customer name',place:'Ngong',stars:'5',button:''},
   hiring:{headline:"WE'RE\nHIRING",role:'Fiber Technician',bullets:'Experience with fiber installation\nValid driving licence\nBased in or near Ngong',apply:'Send your CV on WhatsApp to *+254 799 611 864*'},
   stats:{tag:'WHY WAKANET',headline:'Internet built for *Ngong*',stats:'8+ | Areas served around Ngong\n7 | Unlimited packages to choose from\nKES 500 | Installation this Christmas\n20 Mbps | Starting speed',button:'Check coverage'},
+  letter:{headline:'Important notice',letter:'Dear Valued Customer,\n\nPlease be informed that, effective 01st June, 2026, a KSh 1,000 replacement fee will apply for every faulty router that requires replacement.\n\nPlease note that only the router issued during your initial installation is exempt from this charge. Any additional, upgraded, or previously replaced router that develops a fault will attract the standard replacement fee of KSh 1,000.\n\nThank you for your understanding and continued support.',signoff:'Wakanet Internet Solutions Ltd'},
+  birthday:{title:'Happy Birthday',name:'Name Surname',message:''},
   notice:{tag:'NOTICE',headline:'Scheduled *network upgrade*',body:'We are upgrading our network to serve you better. Some areas may experience brief interruptions.',bullets:'When: Saturday, 10 PM to 2 AM\nWhere: selected estates\nNo action needed on your side'}
 };
 let S={template:'offer',format:'feed',theme:'navy',logo:'auto',tpl:JSON.parse(JSON.stringify(DEFAULTS)),
@@ -762,6 +771,8 @@ function normDate(v,i){if(v instanceof Date)return ymd(v);const s=cellStr(v);if(
 function shortTxt(s,n){s=String(s||'').replace(/\s+/g,' ').trim();if(s.length<=n)return s;const c=s.slice(0,n);const j=c.lastIndexOf(' ');return (j>n*0.6?c.slice(0,j):c).replace(/[,;:]$/,'')+'…';}
 function firstSentences(s,n){s=String(s||'').replace(/[#][\w]+/g,'').replace(/\s+/g,' ').trim();if(s.length<=n)return s;const parts=s.match(/[^.!?]+[.!?]+/g)||[s];let out='';for(const p of parts){if((out+p).length>n)break;out+=p;}return out.trim()||shortTxt(s,n);}
 function guessTpl(src,i){const t=(src.type+' '+src.tag+' '+src.headline).toLowerCase();
+  if(/birthday|bday|b-day/.test(t))return 'birthday';
+  if(/letter|important notice|policy|fee change|terms|dear customer/.test(t))return 'letter';
   if(/ends|deadline|last chance|limited time|countdown|hurry/.test(t))return 'countdown';
   if(/how to (get|order|connect|join|sign)|steps|process/.test(t))return 'steps';
   if(/hiring|vacancy|job|career|recruit/.test(t))return 'hiring';
@@ -796,6 +807,8 @@ function mapFields(t,src){const f=clone(DEFAULTS[t]);const H=shortTxt(src.headli
     case 'fullphoto':case 'compare':case 'stats':case 'countdown':setIf('headline',H);setIf('body',B);setIf('tag',tag);break;
     case 'steps':setIf('headline',H);if(src.body&&/[\n;]/.test(src.body)){const st=src.body.split(/[\n;]+/).map(x=>x.trim()).filter(Boolean).slice(0,4);if(st.length>=2)f.steps=st.join('\n');}break;
     case 'review':f.quote=B||H||f.quote;break;
+    case 'letter':setIf('headline',H);if(src.body)f.letter=src.body.replace(/\r/g,'');break;
+    case 'birthday':{const nm=H.replace(/^(happy\s+)?(birthday|bday)[\s,:!-]*/i,'').replace(/[!.]+$/,'');if(nm)f.name=nm;if(B&&B!==H)f.message=shortTxt(B,70);break;}
     case 'hiring':setIf('role',H.replace(/^(we('re| are)\s+)?hiring[:\s-]*/i,''));if(src.body){const st=src.body.split(/[\n;•]+/).map(x=>x.trim()).filter(Boolean).slice(0,5);if(st.length>=2)f.bullets=st.join('\n');}if(cta)f.apply=cta;break;
   }
   if(cta&&'button' in f)f.button=cta;
@@ -842,7 +855,7 @@ function buildCal(){
 function withRow(r,fn){const sv={t:S.template,th:S.theme,f:S.tpl[r.template],p:PHOTO,a:PHOTO_ALPHA};const act=calActive();
   S.template=r.template;S.theme=r.theme;S.tpl[r.template]=r.fields;if(!(act&&act.id===r.id)){const ph=libFind(r.photoId);PHOTO=ph?ph.img:null;PHOTO_ALPHA=ph?ph.alpha:false;}
   try{fn();}finally{S.template=sv.t;S.theme=sv.th;S.tpl[r.template]=sv.f;PHOTO=sv.p;PHOTO_ALPHA=sv.a;}}
-function rowTitle(r){const f=r.fields;if(r.template==='hiring')return 'Hiring: '+(f.role||'');if(r.template==='didyouknow'&&f.kicker)return f.kicker;if(r.template==='bigtype')return ((f.lead?f.lead+' ':'')+(f.big||'').replace(/\n/g,' ')).toUpperCase();return (f.headline||f.estate||f.quote||f.kicker||(f.lead?f.lead+' ':'')+(f.big||'').replace(/\n/g,' ')||f.options||'').replace(/\*/g,'');}
+function rowTitle(r){const f=r.fields;if(r.template==='birthday')return 'Birthday: '+(f.name||'');if(r.template==='letter')return f.headline||'Letter';if(r.template==='hiring')return 'Hiring: '+(f.role||'');if(r.template==='didyouknow'&&f.kicker)return f.kicker;if(r.template==='bigtype')return ((f.lead?f.lead+' ':'')+(f.big||'').replace(/\n/g,' ')).toUpperCase();return (f.headline||f.estate||f.quote||f.kicker||(f.lead?f.lead+' ':'')+(f.big||'').replace(/\n/g,' ')||f.options||'').replace(/\*/g,'');}
 function renderCalTable(){
   const has=calRows().length>0;$('calPanel').hidden=!has;$('calExit').hidden=!calActive();if(!has)return;
   $('calName').textContent=S.cal.name+(S.cal.sheet?' · '+S.cal.sheet:'')+' · '+calRows().length+' posts';
@@ -988,7 +1001,59 @@ function rStats(ctx,W,H,bl,d){
   B.push(ctaBlock(d.button,P,M,'left'));
   fitStack(B,Math.max(190,H*0.15),yF-30,H>=1700?1.45:1.05,0.4,true);footerCard(ctx,W,H,bl,P.dark,yF);
 }
-Object.assign(NEWT,{fullphoto:rFull,steps:rSteps,countdown:rCountdown,compare:rCompare,review:rReview,hiring:rHiring,stats:rStats});
+/*NT3*/Object.assign(NEWT,{fullphoto:rFull,steps:rSteps,countdown:rCountdown,compare:rCompare,review:rReview,hiring:rHiring,stats:rStats});
+/* ---------- letter notice + birthday ---------- */
+function topo(c,x,y,w,h,seed,col,lw){const R=rng(seed);c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.strokeStyle=col;c.lineWidth=lw;c.lineJoin='round';
+  const n=Math.max(4,Math.round(w*h/180000));for(let i=0;i<n;i++){const cx=x+R()*w,cy=y+R()*h,s=R()*6.28,rings=6+Math.floor(R()*5);
+    for(let j=1;j<=rings;j++){c.beginPath();for(let a=0;a<=6.30;a+=0.12){const r=j*lw*2.6+lw*1.4*Math.sin(3*a+s)+lw*0.9*Math.sin(5*a+s*2+j*0.3);const px=cx+r*Math.cos(a)*1.25,py=cy+r*Math.sin(a);a?c.lineTo(px,py):c.moveTo(px,py);}c.closePath();c.stroke();}}
+  c.restore();}
+function paraLayout(c,text,w){const paras=String(text||'').split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean);return paras.map(p=>layoutRich(c,p,w));}
+function rLetter(ctx,W,H,bl,d){
+  const th=S.theme,outer=th==='orange'?ORANGE:th==='light'?'#E6EAF2':NAVY,frame=th==='orange'?NAVY:ORANGE;
+  ctx.fillStyle=outer;ctx.fillRect(-bl,-bl,W+2*bl,H+2*bl);topo(ctx,-bl,-bl,W+2*bl,H+2*bl,21,th==='light'?'rgba(22,36,71,.05)':'rgba(255,255,255,.06)',16);
+  const fi=W*0.05,ci=W*0.075;ctx.strokeStyle=frame;ctx.lineWidth=6;rr(ctx,fi,fi,W-2*fi,H-2*fi,58);ctx.stroke();
+  const cx0=ci,cy0=ci,cw=W-2*ci,ch=H-2*ci;ctx.fillStyle='#fff';rr(ctx,cx0,cy0,cw,ch,44);ctx.fill();
+  ctx.save();rr(ctx,cx0,cy0,cw,ch,44);ctx.clip();topo(ctx,cx0,cy0,cw,ch,8,'rgba(150,130,100,.07)',18);ctx.restore();
+  const pad=cw*0.09,tx=cx0+pad,tw=cw-2*pad;
+  // logo
+  const o=LOGOS[S.logo==='auto'?'stacked':S.logo]||LOGOS.stacked,li=IMG[S.logo==='auto'?'stacked':S.logo]||IMG.stacked;
+  const lh=Math.min(H*0.13,170),lw=lh*o.w/o.h,ly=cy0+ch*0.022;if(li.complete)ctx.drawImage(li,W/2-lw/2,ly,lw,lh);
+  // headline
+  const hs=fitText(ctx,(d.headline||'').toUpperCase(),cw-pad,Math.min(110,H*0.075),24,FB,600);const hy=ly+lh+hs*0.92;ctx.fillStyle=NAVY;ctx.textAlign='center';ctx.fillText((d.headline||'').toUpperCase(),W/2,hy);ctx.textAlign='left';
+  const r1=hy+hs*0.22;ctx.fillStyle=frame===NAVY?ORANGE:frame;ctx.fillRect(cx0+pad*0.6,r1,cw-pad*1.2,6);
+  // signoff at bottom
+  const ss=fitText(ctx,d.signoff||'',tw,Math.min(50,H*0.034),14,FB,600);const sy=cy0+ch-ch*0.07;const r2=sy-ss*1.6;
+  if(d.signoff){ctx.fillStyle=ORANGE;ctx.fillRect(tx,r2,tw,6);ctx.fillStyle=NAVY;ctx.textAlign='center';ctx.fillText(d.signoff,W/2,sy);ctx.textAlign='left';}
+  // body fits between rules
+  const top=r1+H*0.022,bottom=(d.signoff?r2:cy0+ch-pad*0.6)-H*0.02;let s=Math.min(46,H*0.032);const fit=()=>{setFont(ctx,400,s,FB);const ps=paraLayout(ctx,d.letter,tw);const hh=ps.reduce((a,p)=>a+p.length*s*1.13,0)+(ps.length-1)*s*0.95;return{ps,hh};};
+  let L=fit();while(L.hh>bottom-top&&s>12){s*=0.95;L=fit();}
+  const k=TXT();s*=k.ts;L=fit();let y=top+Math.max(0,(bottom-top-L.hh)*0.35)+s*0.9+k.dy;
+  L.ps.forEach(p=>{drawRich(ctx,p,tx+k.dx,y,s*1.13,NAVY,ORANGE,'left');y+=p.length*s*1.13+s*0.95;});
+}
+function globe(c,cx,cy,r,col){c.save();c.strokeStyle=col;c.fillStyle=col;c.lineWidth=r*0.16;c.beginPath();c.arc(cx,cy,r,0,7);c.stroke();c.beginPath();c.ellipse(cx,cy,r*0.45,r,0,0,7);c.stroke();c.beginPath();c.moveTo(cx-r,cy);c.lineTo(cx+r,cy);c.moveTo(cx-r*0.85,cy-r*0.5);c.lineTo(cx+r*0.85,cy-r*0.5);c.moveTo(cx-r*0.85,cy+r*0.5);c.lineTo(cx+r*0.85,cy+r*0.5);c.stroke();c.restore();}
+function rBirthday(ctx,W,H,bl,d){
+  const th=S.theme,bg=th==='orange'?ORANGE:th==='light'?'#EEF1F6':NAVY,ink=th==='light'?NAVY:'#fff',rep=th==='orange'?NAVY:ORANGE;
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,bg);g.addColorStop(1,th==='navy'?'#0F1A36':th==='orange'?'#C24E28':'#DCE2EE');ctx.fillStyle=g;ctx.fillRect(-bl,-bl,W+2*bl,H+2*bl);
+  topo(ctx,-bl,-bl,W+2*bl,H+2*bl,33,th==='light'?'rgba(22,36,71,.05)':'rgba(255,255,255,.05)',10);
+  const M=W*0.06;const lgw=drawLogo(ctx,th!=='light',M,H*0.05,Math.min(H*0.11,150),false);
+  if(S.web){const s=fitText(ctx,S.web,Math.min(W*0.4,W-2*M-lgw-80),Math.min(26,H*0.02),11,FB,600);const tw=ctx.measureText(S.web).width;ctx.fillStyle=ink;ctx.fillText(S.web,W-M-tw,H*0.09+s*0.35);globe(ctx,W-M-tw-s*1.3,H*0.09,s*0.75,ORANGE);}
+  const cx=W*0.195,cw=W*0.575,chh=Math.min(H*0.635,cw*1.1),cy=Math.max(H*0.207,(H-chh)/2-H*0.03);
+  ctx.fillStyle='#fff';rr(ctx,cx,cy,cw,chh,16);ctx.fill();
+  const title=(d.title||'Happy Birthday').toUpperCase();
+  ctx.save();rr(ctx,cx,cy,cw,chh,16);ctx.clip();
+  const rs=fitText(ctx,title,cw-40,200,20,FB,800);const step=rs*0.92;ctx.fillStyle=hexA(rep,0.72);for(let y=cy+28+rs*0.75,i=0;y<cy+chh+rs;y+=step,i++){ctx.fillText(title,cx+(cw-ctx.measureText(title).width)/2,y);}
+  if(PHOTO&&!PHOTO_ALPHA){const inset=cw*0.1;rr(ctx,cx+inset,cy+inset,cw-2*inset,chh-inset*1.3,14);ctx.save();ctx.clip();cover(ctx,PHOTO,cx+inset,cy+inset,cw-2*inset,chh-inset*1.3,S.px/100,S.py/100,S.pz/100);ctx.restore();}
+  const fg=ctx.createLinearGradient(0,cy+chh*0.55,0,cy+chh);fg.addColorStop(0,'rgba(255,255,255,0)');fg.addColorStop(1,'rgba(255,255,255,.95)');ctx.fillStyle=fg;ctx.fillRect(cx,cy+chh*0.55,cw,chh*0.45);
+  ctx.restore();
+  if(PHOTO&&PHOTO_ALPHA){const z=S.pz/100;const ph=H*0.7*z,pw=cw*1.05*z;contain(ctx,PHOTO,W/2-pw/2+(S.px-50)*W/400,cy+chh-ph+(S.py-50)*H/400,pw,ph,0.5,1);
+    const fg2=ctx.createLinearGradient(0,cy+chh*0.7,0,cy+chh);fg2.addColorStop(0,'rgba(255,255,255,0)');fg2.addColorStop(1,'rgba(255,255,255,.55)');ctx.save();rr(ctx,cx,cy,cw,chh,16);ctx.clip();ctx.fillStyle=fg2;ctx.fillRect(cx,cy+chh*0.7,cw,chh*0.3);ctx.restore();}
+  const k=TXT();ctx.save();ctx.translate(k.dx,k.dy);
+  const os=fitText(ctx,title,W*0.64,150*k.ts,24,FB,500);const oy=cy+chh+os*0.72;ctx.strokeStyle=ink;ctx.lineWidth=Math.max(2,os*0.025);ctx.textAlign='center';ctx.strokeText(title,W/2,oy);
+  if(d.name){const ns=fitText(ctx,d.name,W*0.6,Math.min(74,H*0.05)*k.ts,16,FB,500);ctx.fillStyle=ink;ctx.fillText(d.name,W/2,oy+ns*1.25);
+    if(d.message){const ms=fitText(ctx,d.message,W*0.7,Math.min(30,H*0.022),11,FB,400);ctx.globalAlpha=0.85;ctx.fillText(d.message,W/2,oy+ns*1.25+ms*1.7);ctx.globalAlpha=1;}}
+  ctx.textAlign='left';ctx.restore();
+}
+Object.assign(NEWT,{letter:rLetter,birthday:rBirthday});
 
 /* ---------- photo library (kept in the browser) ---------- */
 const LIB=[];
