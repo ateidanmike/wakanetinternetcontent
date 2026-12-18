@@ -6,7 +6,7 @@ Open `index.html` in a browser (or host it with GitHub Pages) — no install or 
 
 ## What it does
 
-- **21 templates**: Package offer, Package list, Coverage, Tech tip, Customer quote, Holiday greeting, Notice, Photo + feature cards, Split promo + price, Big bold statement, Did you know?, Question + options, Full photo + caption, How it works steps, Offer countdown, Speed comparison, Review card, We are hiring, Key numbers, Letter notice, Birthday
+- **23 templates**: Package offer, Package list, Coverage, Tech tip, Customer quote, Holiday greeting, Notice, Photo + feature cards, Split promo + price, Big bold statement, Did you know?, Question + options, Full photo + caption, How it works steps, Offer countdown, Speed comparison, Review card, We are hiring, Key numbers, Letter notice, Birthday, Downtime notice, Uptime notice
 - **Formats**: Feed 1080×1350, Story 1080×1920, Square 1080×1080, A5 and A4 print with 3 mm bleed
 - **Brand built in**: all eight Wakanet logo versions, navy `#162447` / orange `#E66239`, real packages (20 Mbps KES 1,500 → 55 Mbps KES 5,500), contacts +254 799 611 864 and 0119 225 500
 - **Content calendar**: upload an `.xlsx` or `.csv` calendar and every row becomes a poster; re-upload to update (hand edits are kept); download all posters as a zip and the calendar back with poster columns added
